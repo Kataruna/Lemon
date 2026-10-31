@@ -1,6 +1,7 @@
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Windows.Graphics;
 
@@ -52,6 +53,7 @@ public sealed partial class MainWindow : Window
         {
             // Conversions and the wheel carry on; the tray icon brings the window back.
             AppWindow.Hide();
+            Sleep();
             HiddenToTray?.Invoke();
             return;
         }
@@ -124,24 +126,60 @@ public sealed partial class MainWindow : Window
     {
         if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
             presenter.Restore();
+        Wake();
         AppWindow.Show();
         Activate();
         Native.SetForegroundWindow(Handle);
     }
+
+    /// <summary>
+    /// Hidden in the tray (where Lemon may sit for days), the window lets go of what it only needs on screen: Mica's
+    /// blurred copy of the wallpaper, and the page with its text, icons and lists, which all live in GPU memory.
+    /// Called for a window that is already hidden; <see cref="Wake"/> undoes it.
+    /// </summary>
+    public void Sleep()
+    {
+        SystemBackdrop = null;
+        // The first-run guide keeps its place: it's only up once, and starting it over would be annoying.
+        if (ContentFrame.Content is WelcomePage or BlankPage)
+            return;
+        // A dialog still open (editing a command, say) belongs to the page; keep both rather than strand it.
+        if (Content.XamlRoot is { } root && VisualTreeHelper.GetOpenPopupsForXamlRoot(root).Count > 0)
+            return;
+        ContentFrame.Navigate(typeof(BlankPage), null, new SuppressNavigationTransitionInfo());
+        ContentFrame.BackStack.Clear();
+        // The old page's objects (and the GPU surfaces they hold) are only freed once collected.
+        App.TrimMemoryLater();
+    }
+
+    /// <summary>Puts back what <see cref="Sleep"/> let go, before the window is shown: the tab that was open.</summary>
+    private void Wake()
+    {
+        SystemBackdrop ??= new MicaBackdrop();
+        if (ContentFrame.Content is not BlankPage)
+            return;
+        ContentFrame.Navigate(PageFor(Nav.SelectedItem == Nav.SettingsItem, Nav.SelectedItem), null, new SuppressNavigationTransitionInfo());
+        ContentFrame.BackStack.Clear();
+    }
+
+    private static Type PageFor(bool settings, object? item) =>
+        settings ? typeof(SettingsPage)
+        : (item as NavigationViewItem)?.Tag switch
+        {
+            "presets" => typeof(PresetsPage),
+            "wheel" => typeof(WheelSettingsPage),
+            _ => typeof(ConvertPage),
+        };
 
     private void OnNavigationChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
         // Cleared for the welcome guide, which navigates by itself.
         if (args.SelectedItem is null && !args.IsSettingsSelected)
             return;
-        var page = args.IsSettingsSelected
-            ? typeof(SettingsPage)
-            : (args.SelectedItem as NavigationViewItem)?.Tag switch
-            {
-                "presets" => typeof(PresetsPage),
-                "wheel" => typeof(WheelSettingsPage),
-                _ => typeof(ConvertPage),
-            };
+        var page = PageFor(args.IsSettingsSelected, args.SelectedItem);
+        // Hidden in the tray: the page loads when the window is shown again (see Wake).
+        if (ContentFrame.Content is BlankPage && !AppWindow.IsVisible)
+            return;
         if (ContentFrame.CurrentSourcePageType != page)
             ContentFrame.Navigate(page, null, new SuppressNavigationTransitionInfo());
     }

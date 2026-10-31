@@ -83,6 +83,9 @@ public partial class App : Application
         // Starting with Windows or a right-click "To PNG" works from the tray; anything else shows the window.
         if (pending.Any(p => !p.StaysInBackground))
             window.Activate();
+        else
+            // Started in the tray (with Windows, or a right-click "To PNG"): nothing to show until the tray icon is clicked.
+            window.Sleep();
 
         _ = CheckForUpdatesAsync();
     }
@@ -268,7 +271,7 @@ public partial class App : Application
     /// their last job). Idle in the tray, Lemon allocates next to nothing, so the GC would never run on its own and
     /// kept a few hundred MB committed (measured: 394 MB private after upscaling, 182 MB after this).
     /// </summary>
-    private static void TrimMemoryLater()
+    internal static void TrimMemoryLater()
     {
         if (_trim is null)
         {

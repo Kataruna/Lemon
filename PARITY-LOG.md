@@ -11,6 +11,19 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 ---
 
+## 2026-10-31: Less GPU memory while hidden in the tray
+
+| Windows | Mac |
+|---|---|
+| **Done** (the original) | **Won't do**: probably not needed. The main window is a SwiftUI `Window` scene, which drops its views when closed and builds them again on open. Not checked on a Mac |
+
+- Closing the window to the tray (or starting in the tray) now turns Mica off and swaps the open page for an empty one, so the GPU memory behind Mica's blurred wallpaper and the page's text, icons and lists is let go. Opening Lemon from the tray puts Mica back and reopens the tab that was open, before the window shows. The queue is untouched, since it doesn't live in the page.
+- Like switching tabs, this resets the page itself: scroll position, the selected preset on Presets. The first-run guide is kept as it is, and so is a page with a dialog still open.
+- Not compiled, run or measured: made in a Linux cloud session with no .NET or Windows. To check, compare Task Manager's "Dedicated GPU memory" for Lemon with the window open and after closing it to the tray.
+- Windows files: `Lemon.App/Views/MainWindow.xaml.cs` (`Sleep`, `Wake`, `PageFor`), new `Views/BlankPage.xaml(.cs)`, `App.xaml.cs` (sleep when starting in the tray; `TrimMemoryLater` now internal).
+
+---
+
 ## 2026-10-31: Commands ring shows right away for dragged folders
 
 | Windows | Mac |
