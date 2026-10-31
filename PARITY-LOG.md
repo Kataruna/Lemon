@@ -11,6 +11,22 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 ---
 
+## 2026-10-31: Low-end computer mode
+
+| Windows | Mac |
+|---|---|
+| **Done** (the original) | **To do**: add the switch and what it turns off; see below |
+
+- **Settings › Performance › Low-end computer mode** (off by default). While it's on:
+  - **One file converts at a time**, whatever "Files to convert at the same time" says (that box is greyed out; its value is kept for when the mode is turned off).
+  - **The wheel is a plain pane**: no screenshot of what's behind it and no blur, and it shows and hides at once, without the pop, spin and bloom animations. Hovering a slice still lights it. The preview on the Wheel page shows the plain pane too; the Blur choice there is kept but has no effect until the mode is off.
+  - **The window has no Mica backdrop**, only the plain window background. Turning the switch takes effect at once for the window and on the next wheel opening.
+- Mac: the same idea with what the Mac has (the wheel's blur and its open/close animation, the one-at-a-time limit if it has one, the window's `NSVisualEffectView` background). Nothing is changed there yet.
+- Not compiled, run or measured: made in a Linux cloud session with no .NET or Windows.
+- Windows files: `Lemon.Core/Configuration/AppSettings.cs` (`LowEndMode`, `EffectiveParallelJobs`), `Lemon.App/ViewModels/QueueViewModel.cs`, `Wheel/WheelLook.cs` (`Blur` forced to 0), `Wheel/WheelWindow.xaml.cs` (`_lowEnd`), `Views/MainWindow.xaml.cs` (`ApplyBackdrop`), `Views/SettingsPage.xaml(.cs)`.
+
+---
+
 ## 2026-10-31: Less GPU memory while hidden in the tray
 
 | Windows | Mac |

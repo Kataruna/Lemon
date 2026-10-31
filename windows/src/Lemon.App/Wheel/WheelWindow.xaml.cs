@@ -71,6 +71,8 @@ public sealed partial class WheelWindow : Window
     /// <summary>What each chip leads to, left to right: a ring index, or <see cref="HubTarget"/>.</summary>
     private int[] _chips = [];
     private WheelLook _look = null!;
+    /// <summary>Low-end mode, as of the last opening: the wheel shows and hides at once, without its animations.</summary>
+    private bool _lowEnd;
 
     private IReadOnlyList<string>? _paths;
     /// <summary>The dragged files (not what's inside folders), folders and web links, for the Commands ring.</summary>
@@ -224,11 +226,13 @@ public sealed partial class WheelWindow : Window
         // Before showing, so the snapshot is of what's behind the wheel rather than the wheel itself.
         StartGlass(left + _clientOffset.X, top + _clientOffset.Y, _sizePx, heightPx);
         SetRegion();
-        SetOpenFraction(0.3);
+        SetOpenFraction(_lowEnd ? 1 : 0.3);
         AppWindow.Show(activateWindow: false);
         Native.SetWindowPos(Handle, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOMOVE | Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
         IsOpen = true;
 
+        if (_lowEnd)
+            return;
         // Pop: the window grows out of the cursor while the ring springs open with a little twist.
         AnimateOpen(0.3, 1, TimeSpan.FromMilliseconds(240), EaseOutCubic);
         ScaleFrom(Ring, new Vector3(0.55f), Vector3.One, damping: 0.55f);
@@ -268,8 +272,9 @@ public sealed partial class WheelWindow : Window
         if (!_inHub)
             _ring = target;
         _centerArmed = false;
-        ShowSlices(animate: true);
-        RotateFrom(Ring, step >= 0 ? -30f : 30f, damping: 0.6f);
+        ShowSlices(animate: !_lowEnd);
+        if (!_lowEnd)
+            RotateFrom(Ring, step >= 0 ? -30f : 30f, damping: 0.6f);
         UpdatePageButton();
         // The pointer may not move after Tab or a scroll, so work out what's under it on the new ring. Only moving onto
         // something counts as resting there: otherwise a chip that turns up under a still pointer (e.g. "All rings"
@@ -290,8 +295,7 @@ public sealed partial class WheelWindow : Window
             return;
         _closing = true;
 
-        Spring(Ring, "Scale", new Vector3(0.8f), damping: 1f, periodMs: 30);
-        AnimateOpen(_openFraction, 0, TimeSpan.FromMilliseconds(170), EaseInCubic, () =>
+        void Finish()
         {
             AppWindow.Hide();
             IsOpen = false;
@@ -302,7 +306,15 @@ public sealed partial class WheelWindow : Window
             Frost.Fill = null;
             _modeBar.Background = null;
             then?.Invoke();
-        });
+        }
+
+        if (_lowEnd)
+        {
+            Finish();
+            return;
+        }
+        Spring(Ring, "Scale", new Vector3(0.8f), damping: 1f, periodMs: 30);
+        AnimateOpen(_openFraction, 0, TimeSpan.FromMilliseconds(170), EaseInCubic, Finish);
     }
 
     private void HideAfter(TimeSpan delay)
@@ -436,7 +448,7 @@ public sealed partial class WheelWindow : Window
                 : paths.Count == 0 ? "Lemon can't convert these"
                 : _plan.Rings.Count == 0 ? "Mixed file types: add to queue"
                 : "Add to queue";
-            ShowSlices(animate);
+            ShowSlices(animate && !_lowEnd);
             UpdatePageButton();
             UpdateHover(_pointer is { } point ? HitTest(point) : _hover, force: true);
         }
@@ -1104,6 +1116,7 @@ public sealed partial class WheelWindow : Window
     private void ApplyLook()
     {
         _look = WheelLook.Current;
+        _lowEnd = App.Settings.LowEndMode;
         Disc.Fill = _look.Disc;
         _barTint.Background = _look.Disc;
         Frost.Opacity = _look.GlassOpacity;

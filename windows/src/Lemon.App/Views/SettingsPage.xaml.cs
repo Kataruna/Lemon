@@ -151,6 +151,8 @@ public sealed partial class SettingsPage : Page
         OutputChoice.SelectedIndex = App.Settings.OutputFolder is null ? 0 : 1;
         UpdateOutputFolder();
         ParallelBox.Value = App.Settings.MaxParallelJobs;
+        LowEndSwitch.IsOn = App.Settings.LowEndMode;
+        ParallelBox.IsEnabled = !App.Settings.LowEndMode;
         ContextMenuSwitch.IsOn = ContextMenu.IsRegistered();
         TraySwitch.IsOn = App.Settings.KeepRunningInTray;
         StartupSwitch.IsOn = StartWithWindows.IsEnabled();
@@ -224,6 +226,17 @@ public sealed partial class SettingsPage : Page
             return;
         App.Settings.MaxParallelJobs = (int)Math.Clamp(args.NewValue, 1, 16);
         App.Settings.Save();
+    }
+
+    private void OnLowEndToggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+            return;
+        App.Settings.LowEndMode = LowEndSwitch.IsOn;
+        App.Settings.Save();
+        // One at a time is the mode's, so the box is only the user's again once it's off.
+        ParallelBox.IsEnabled = !LowEndSwitch.IsOn;
+        App.Window?.ApplyBackdrop();
     }
 
     private void OnTrayToggled(object sender, RoutedEventArgs e)

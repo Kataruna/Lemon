@@ -7,6 +7,15 @@ public sealed class AppSettings
 
     public int MaxParallelJobs { get; set; } = Math.Clamp(Environment.ProcessorCount / 4, 1, 4);
 
+    /// <summary>
+    /// For slow or older computers: one file at a time, no blurred glass or animation on the wheel, and no Mica
+    /// backdrop on the window. Leaves the other settings as they are, so turning it off brings them back.
+    /// </summary>
+    public bool LowEndMode { get; set; }
+
+    /// <summary>How many files convert at once: <see cref="MaxParallelJobs"/>, or one in <see cref="LowEndMode"/>.</summary>
+    public int EffectiveParallelJobs => LowEndMode ? 1 : Math.Max(1, MaxParallelJobs);
+
     /// <summary>Paths the user picked by hand, keyed by tool. They win over PATH lookups.</summary>
     public Dictionary<ExternalTool, string> ToolPaths { get; set; } = [];
 

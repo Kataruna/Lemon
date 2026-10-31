@@ -12,6 +12,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplyBackdrop();
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
@@ -155,11 +156,20 @@ public sealed partial class MainWindow : Window
     /// <summary>Puts back what <see cref="Sleep"/> let go, before the window is shown: the tab that was open.</summary>
     private void Wake()
     {
-        SystemBackdrop ??= new MicaBackdrop();
+        ApplyBackdrop();
         if (ContentFrame.Content is not BlankPage)
             return;
         ContentFrame.Navigate(PageFor(Nav.SelectedItem == Nav.SettingsItem, Nav.SelectedItem), null, new SuppressNavigationTransitionInfo());
         ContentFrame.BackStack.Clear();
+    }
+
+    /// <summary>Mica behind the window, or a plain background in low-end mode (Mica keeps a blurred wallpaper texture).</summary>
+    public void ApplyBackdrop()
+    {
+        if (App.Settings.LowEndMode)
+            SystemBackdrop = null;
+        else
+            SystemBackdrop ??= new MicaBackdrop();
     }
 
     private static Type PageFor(bool settings, object? item) =>

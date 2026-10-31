@@ -297,7 +297,7 @@ public sealed partial class QueueViewModel : ObservableObject
     /// <summary>Starts queued jobs until the parallel limit is reached. Runs on the UI thread only.</summary>
     private void Pump()
     {
-        while (_running.Count < Math.Max(1, _settings.MaxParallelJobs)
+        while (_running.Count < _settings.EffectiveParallelJobs
                && Jobs.FirstOrDefault(j => j.Status == JobStatus.Queued && !_running.ContainsKey(j)) is { } job)
             _running[job] = RunAsync(job);
         IsBusy = _running.Count > 0;

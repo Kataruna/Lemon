@@ -8,7 +8,7 @@ namespace Lemon.App.Wheel;
 /// <summary>The wheel's colors, worked out from <see cref="WheelSettings"/> and the current light / dark theme.</summary>
 internal sealed class WheelLook
 {
-    private WheelLook(WheelSettings settings)
+    private WheelLook(WheelSettings settings, bool lowEnd)
     {
         var system = settings.Accent is null;
         Accent = system ? ((SolidColorBrush)Resource("AccentFillColorDefaultBrush")).Color : Parse(settings.Accent!);
@@ -25,7 +25,8 @@ internal sealed class WheelLook
             : new SolidColorBrush(Luminance(Accent) > 0.6 ? Colors.Black : Colors.White);
         Text = settings.TextColor is { } text ? new SolidColorBrush(Parse(text)) : (Brush)Resource("TextFillColorPrimaryBrush");
         var baseColor = ((SolidColorBrush)Resource("SolidBackgroundFillColorBaseBrush")).Color;
-        Blur = Math.Clamp(settings.Blur, 0, Glass.Names.Length - 1);
+        // Low-end mode: a plain pane, with no screenshot to take and blur.
+        Blur = lowEnd ? 0 : Math.Clamp(settings.Blur, 0, Glass.Names.Length - 1);
         GlassOpacity = Math.Clamp(settings.Opacity, 0.3, 1);
         // With blur, the tinted color only partly covers the blurred picture, and the opacity applies to both.
         Disc = new SolidColorBrush(Mix(baseColor, Accent, Math.Clamp(settings.Tint, 0, 0.5))) { Opacity = GlassOpacity * Glass.TintCover(Blur) };
@@ -38,7 +39,7 @@ internal sealed class WheelLook
     /// <summary>Of the whole glass: the blurred picture and the tint over it.</summary>
     public double GlassOpacity { get; }
 
-    public static WheelLook Current => new(App.Settings.Wheel);
+    public static WheelLook Current => new(App.Settings.Wheel, App.Settings.LowEndMode);
 
     public Color Accent { get; }
     public Brush AccentBrush { get; }

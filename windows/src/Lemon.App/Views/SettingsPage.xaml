@@ -31,6 +31,18 @@
                 </StackPanel>
             </Border>
 
+            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Performance" Margin="0,12,0,0" />
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="4">
+                    <ToggleSwitch x:Name="LowEndSwitch" Header="Low-end computer mode" Toggled="OnLowEndToggled" />
+                    <TextBlock
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap"
+                        Text="For slow or older computers. Converts one file at a time, shows the wheel as a plain pane that opens and closes at once (no blur or animation), and drops the window's see-through backdrop. Turn it off to get your other settings back." />
+                </StackPanel>
+            </Border>
+
             <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Running in the background" Margin="0,12,0,0" />
             <Border Style="{StaticResource CardStyle}">
                 <StackPanel Spacing="4">
