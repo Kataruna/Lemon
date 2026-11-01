@@ -42,6 +42,8 @@ public sealed partial class MainWindow : Window
 
     public nint Handle => WinRT.Interop.WindowNative.GetWindowHandle(this);
 
+    public bool IsShown => AppWindow.IsVisible;
+
     public bool IsInForeground => AppWindow.IsVisible && Native.GetForegroundWindow() == Handle;
 
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs args)

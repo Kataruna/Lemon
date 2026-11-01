@@ -280,8 +280,13 @@ public partial class App : Application
             _trim.Interval = TimeSpan.FromSeconds(40);
             _trim.Tick += (_, _) =>
             {
-                if (!Queue.IsBusy)
-                    GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                if (Queue.IsBusy)
+                    return;
+                GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+                // Idle in the tray, what Lemon keeps resident (startup code, the GC's leftovers) is mostly not
+                // used again; only the wheel's and tray's own pages come back. While the window is up it's in use.
+                if (Window is not { IsShown: true })
+                    Native.TrimWorkingSet();
             };
         }
         _trim.Stop();

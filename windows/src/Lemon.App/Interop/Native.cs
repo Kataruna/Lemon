@@ -18,6 +18,20 @@ internal static partial class Native
     [LibraryImport("user32.dll")]
     public static partial nint GetForegroundWindow();
 
+    [LibraryImport("kernel32.dll")]
+    private static partial nint GetCurrentProcess();
+
+    [LibraryImport("kernel32.dll", EntryPoint = "K32EmptyWorkingSet")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool EmptyWorkingSet(nint process);
+
+    /// <summary>
+    /// Hands this process's resident pages back to Windows. Nothing is lost: a page that's used again is brought back
+    /// from memory (not disk) on first touch, so only what Lemon actually uses comes back, which is far less than it
+    /// held after startup. Only worth doing while nobody is using Lemon.
+    /// </summary>
+    public static void TrimWorkingSet() => EmptyWorkingSet(GetCurrentProcess());
+
     [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
     private static partial nint CommandLineToArgvW(string commandLine, out int count);
 

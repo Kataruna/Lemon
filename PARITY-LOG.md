@@ -11,6 +11,19 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 ---
 
+## 2026-11-01: Lower idle memory in the tray
+
+| Windows | Mac |
+|---|---|
+| **Done** (the original) | **To do**: check idle memory in Activity Monitor first; only worth it if it's high |
+
+- With the window hidden in the tray, Lemon now gives its resident memory back to Windows 40 s after the last thing it did (the same timer that collects garbage after a batch, which now also runs after the window is hidden). Task Manager shows the drop at once. Only what the wheel and tray touch comes back, so the first shake after a long idle may fault a few pages in. It isn't done while the window is up.
+- The .NET collector no longer runs a background collection thread and is set to give memory back sooner (`ConcurrentGarbageCollection` off, `GCConserveMemory` 5).
+- Not compiled, run or measured: made in a Linux cloud session with no .NET or Windows. Reported idle: 42,740 K. Compare Task Manager's "Memory (active private working set)" for Lemon, a minute after closing the window to the tray.
+- Windows files: `Lemon.App/Interop/Native.cs` (`TrimWorkingSet`), `App.xaml.cs` (`TrimMemoryLater`), `Views/MainWindow.xaml.cs` (`IsShown`), `Lemon.App.csproj`.
+
+---
+
 ## 2026-10-31: Low-end computer mode
 
 | Windows | Mac |
