@@ -370,7 +370,7 @@ struct WheelSettings: View {
                     ForEach(RunsOn.allCases, id: \.self) { r in
                         let n = commands.filter { $0.on == r }.count
                         Button { commandTab = r } label: {
-                            Text(n == 0 ? r.rawValue : "\(r.rawValue) \(n)").padding(.horizontal, 10).padding(.vertical, 3)
+                            Text("\(r.rawValue) \(n)").padding(.horizontal, 10).padding(.vertical, 3)
                                 .background(commandTab == r ? Color.accentColor.opacity(0.3) : Color.secondary.opacity(0.15), in: Capsule())
                         }.buttonStyle(.plain)
                     }
