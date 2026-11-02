@@ -11,6 +11,17 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 ---
 
+## 2026-11-02: Commands settings: a tab per kind (Mac)
+
+| Windows | Mac |
+|---|---|
+| **To do**: if its Commands card mixes Files, Folders and Links in one list, add the same tabs | **Done** (the original; built, not looked at) |
+
+- *Settings › Wheel › Commands* shows one list per kind, picked with chips (*Files*, *Folders*, *Links*, each with its count). *New Command…* starts on the chip that's open. The up / down buttons move a command past the next one of the same kind; the saved (wheel) order is unchanged.
+- Mac files: `Settings/Customize.swift` (`commandTab`).
+
+---
+
 ## 2026-10-31: Review fixes (names with %, right-click after a cutout, cancelling, GIF height)
 
 | Windows | Mac |

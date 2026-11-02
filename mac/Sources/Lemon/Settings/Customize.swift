@@ -286,6 +286,7 @@ struct WheelSettings: View {
     @State private var kind = Kind.image
     @State private var editingRing: CustomRing?
     @State private var editingCommand: WheelCommand?
+    @State private var commandTab = RunsOn.files
 
     var body: some View {
         let t = store.p.theme
@@ -363,19 +364,35 @@ struct WheelSettings: View {
             }
             Section {
                 let commands = store.p.commands ?? []
-                ForEach(Array(commands.enumerated()), id: \.element.id) { i, c in
+                // The tab's own commands, as indexes into the whole list: the wheel order is the saved order.
+                let shown = commands.indices.filter { commands[$0].on == commandTab }
+                HStack {
+                    ForEach(RunsOn.allCases, id: \.self) { r in
+                        let n = commands.filter { $0.on == r }.count
+                        Button { commandTab = r } label: {
+                            Text(n == 0 ? r.rawValue : "\(r.rawValue) \(n)").padding(.horizontal, 10).padding(.vertical, 3)
+                                .background(commandTab == r ? Color.accentColor.opacity(0.3) : Color.secondary.opacity(0.15), in: Capsule())
+                        }.buttonStyle(.plain)
+                    }
+                    Spacer()
+                }
+                if shown.isEmpty { Text("No commands for \(commandTab.rawValue.lowercased()) yet.").foregroundStyle(.secondary) }
+                ForEach(Array(shown.enumerated()), id: \.element) { n, i in
+                    let c = commands[i]
                     HStack {
                         Label(c.name, systemImage: c.symbol)
                         Spacer()
-                        Text(c.on.rawValue).foregroundStyle(.secondary)
                         // Wheel order, clockwise from the top.
-                        Button { store.p.commands?.swapAt(i, i - 1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.borderless).disabled(i == 0)
-                        Button { store.p.commands?.swapAt(i, i + 1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.borderless).disabled(i == commands.count - 1)
+                        Button { store.p.commands?.swapAt(i, shown[n - 1]) } label: { Image(systemName: "chevron.up") }.buttonStyle(.borderless).disabled(n == 0)
+                        Button { store.p.commands?.swapAt(i, shown[n + 1]) } label: { Image(systemName: "chevron.down") }.buttonStyle(.borderless).disabled(n == shown.count - 1)
                         Button("Edit") { editingCommand = c }
                         Button { store.p.commands?.removeAll { $0.id == c.id } } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
                     }
                 }
-                Button("New Command…") { editingCommand = WheelCommand() }
+                Button("New Command…") {
+                    var c = WheelCommand(); c.runsOn = commandTab; c.forLinks = commandTab == .links
+                    editingCommand = c
+                }
             } header: { Text("Commands") } footer: {
                 Text("Your own shell commands for dragged files, folders and links, on a Commands ring. A folder dragged on its own opens on it. Up to 8 of each.")
                     .font(.caption).foregroundStyle(.secondary)
