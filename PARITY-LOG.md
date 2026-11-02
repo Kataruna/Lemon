@@ -11,13 +11,14 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 ---
 
-## 2026-11-02: Commands settings: a tab per kind (Mac)
+## 2026-11-02: Commands settings: a tab per kind, file types shown (Mac)
 
 | Windows | Mac |
 |---|---|
-| **To do**: if its Commands card mixes Files, Folders and Links in one list, add the same tabs | **Done** (the original; built, not looked at) |
+| **To do**: if its Commands card mixes Files, Folders and Links in one list, add the same tabs; show a Files command's types on its row too | **Done** (the original; built, not looked at) |
 
-- *Settings › Wheel › Commands* shows one list per kind, picked with chips (*Files*, *Folders*, *Links*, each with its count). *New Command…* starts on the chip that's open. The up / down buttons move a command past the next one of the same kind; the saved (wheel) order is unchanged.
+- *Settings › Wheel › Commands* shows one list per kind, picked with chips (*Files*, *Folders*, *Links*, each with its count, also 0). *New Command…* starts on the chip that's open. The up / down buttons move a command past the next one of the same kind; the saved (wheel) order is unchanged.
+- A Files command's row shows its file types under the name ("pdf, png", or "Any file" when empty).
 - Mac files: `Settings/Customize.swift` (`commandTab`).
 
 ---
