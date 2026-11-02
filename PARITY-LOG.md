@@ -15,7 +15,7 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 | Windows | Mac |
 |---|---|
-| **Done** (the original) | **Partly**: written, but not compiled or run (made on Windows). The rest doesn't apply; see below |
+| **Done** (the original) | **Done**: compiles and all tests pass on a Mac (2026-11-02); the rest doesn't apply, see below |
 
 - **Names with %d.** Converting `frame%03d.png` wrote to `frame000.jpg`, over any file of that name, and failed with "produced an empty file". ImageMagick now writes through a stream. Mac: already safe, its scratch names have no %.
 - **Right-click after a cutout.** "To PNG" reused the last preset of that format, so after one Remove background it cut out the background too; "Optimize" could likewise run a Resize or an Upscale. A last pick now only counts if it's a plain conversion. Mac: no right-click menu, and new files don't reuse a last pick.
@@ -32,11 +32,12 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 | Windows | Mac |
 |---|---|
-| **Done** (the original) | **To do**: tidy the preset settings the same way. **Won't do** the menu items as such if the Mac has no Finder menu; check |
+| **Done** (the original) | **Done** (2026-11-02; built, not clicked through). **Won't do** the right-click menu items: the Mac has no Finder menu entries |
 
 - **Presets page.** A vertical strip on the left of the page with *Images*, *Resize*, *Audio*, *Video* and *Documents* replaces the one long list: only that category's presets are listed. Its button collapses the strip to icons only, and that choice is remembered. Your own presets sit in the category they belong to, pinned under a *My presets* heading above a *Default* heading, and the list moves to a preset's category when it's made or saved with another format. Each row's second line now says what the preset does ("WebP · quality 80 · up to 1920 px"). A line below the list says why Optimize, Remove background and Upscale aren't listed. A built-in preset offers *Duplicate* in its notice, with no Save/Delete row. The quality slider only shows once "Set image quality" is ticked. The format box is "Convert to", and its first entry "Same as the original (resize pictures only)".
 - **Right-click menu.** New entries **Remove background**, **Upscale 2×** and **Upscale 4×**, only for file types they work on and only with a model downloaded (the lighter model if both are). The menu updates when a model is downloaded or removed in Settings. Lines now split it into three groups: Open in Lemon, what changes the file (Optimize and the AI entries), and To PNG / JPG…
 - **Installer (Windows only).** The Optional downloads page now looks for FFmpeg, Pandoc, LibreOffice and Ghostscript the way Lemon does; ones it finds are greyed out and marked "installed", as models already were "downloaded". `packaging/Lemon.iss` (`ToolInstalled`).
+- Mac: `PresetSettings` in `Settings/Customize.swift` now has the left strip (Images, Resize, Audio, Video, Documents; collapse remembered in `presetStripCollapsed`), *My presets* above *Default* (the built-ins, each with *Duplicate*), the Optimize / Remove background / Upscale note, and the editor's "Convert to" with "Same as the original (resize pictures only)". Came out different: the second line is the Mac's existing summary ("WEBP · quality 80 · ≤ 1920 px"); quality stays an empty-means-default box, so no tick or slider.
 - Windows files: `Lemon.Core/Shell/ContextMenu.cs` (`AiActions`, `CommandFlags` for the lines, + test), `Lemon.Core/LaunchRequest.cs` (`--preset <id>`, + test), `Lemon.App/App.xaml.cs`, `Program.cs`, `Views/SettingsPage.xaml.cs`, `Views/PresetsPage.xaml(.cs)`, `ViewModels/PresetsViewModel.cs` (`Categories`, `CategoryIndex`, `PresetGroup`), `Lemon.Core/Configuration/AppSettings.cs` (`PresetCategoriesExpanded`), `Lemon.Core/Presets/Preset.cs` (`Summary`).
 
 ---
@@ -45,7 +46,7 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 | Windows | Mac |
 |---|---|
-| **Done** (the original) | **Partly**: written, but not compiled or run (made on Windows) |
+| **Done** (the original) | **Partly**: compiles and its tests pass (2026-11-02); not tried by hand, so still check that `CGEventSource.flagsState` carries the left/right bits and a chosen side opens the wheel and the other doesn't |
 
 - With Shift, Ctrl or Alt as the wheel key, a **Side** list next to it picks **Either side** (the default), **Left** or **Right**. The other side then does nothing for the wheel, and keeps working as usual. Picking a key again goes back to Either.
 - Windows: **Ctrl can now be the wheel key** (left, right or either), replacing the "Won't do" in the entry below. Mid-drag the hook swallows it, so it doesn't turn the drag into a copy. Win stays refused. Settings keep it in `WheelKey` as `LeftMenu`, `RightControl` and so on, so nothing new is saved and old settings mean Either.
