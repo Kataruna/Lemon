@@ -380,7 +380,13 @@ struct WheelSettings: View {
                 ForEach(Array(shown.enumerated()), id: \.element) { n, i in
                     let c = commands[i]
                     HStack {
-                        Label(c.name, systemImage: c.symbol)
+                        VStack(alignment: .leading) {
+                            Label(c.name, systemImage: c.symbol)
+                            if c.on == .files {
+                                let t = (c.types ?? "").trimmingCharacters(in: .whitespaces)
+                                Text(t.isEmpty ? "Any file" : t).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                         Spacer()
                         // Wheel order, clockwise from the top.
                         Button { store.p.commands?.swapAt(i, shown[n - 1]) } label: { Image(systemName: "chevron.up") }.buttonStyle(.borderless).disabled(n == 0)
