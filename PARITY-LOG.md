@@ -46,7 +46,7 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 | Windows | Mac |
 |---|---|
-| **Done** (the original) | **Partly**: compiles and its tests pass (2026-11-02); not tried by hand, so still check that `CGEventSource.flagsState` carries the left/right bits and a chosen side opens the wheel and the other doesn't |
+| **Done** (the original) | **Partly**: compiles and its tests pass (2026-11-02); `CGEventSource.flagsState` checked on a Mac (2026-11-02): left Control reads `0x1`, right Control `0x2000`. Still not tried: that a chosen side opens the wheel and the other doesn't (needs a real drag) |
 
 - With Shift, Ctrl or Alt as the wheel key, a **Side** list next to it picks **Either side** (the default), **Left** or **Right**. The other side then does nothing for the wheel, and keeps working as usual. Picking a key again goes back to Either.
 - Windows: **Ctrl can now be the wheel key** (left, right or either), replacing the "Won't do" in the entry below. Mid-drag the hook swallows it, so it doesn't turn the drag into a copy. Win stays refused. Settings keep it in `WheelKey` as `LeftMenu`, `RightControl` and so on, so nothing new is saved and old settings mean Either.
