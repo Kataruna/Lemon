@@ -23,7 +23,7 @@ cat > "$APP/Contents/Info.plist" <<'PL'
 <key>CFBundleIconFile</key><string>Lemon</string>
 <key>CFBundleIconName</key><string>Lemon</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.5.0</string>
+<key>CFBundleShortVersionString</key><string>0.6.1</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppleEventsUsageDescription</key><string>Lemon reads the files selected in Finder when you hold Shift over them, to open the wheel for them.</string>

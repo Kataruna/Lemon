@@ -286,6 +286,7 @@ struct WheelSettings: View {
     @State private var kind = Kind.image
     @State private var editingRing: CustomRing?
     @State private var editingCommand: WheelCommand?
+    @State private var commandTab = RunsOn.files
 
     var body: some View {
         let t = store.p.theme
@@ -363,19 +364,41 @@ struct WheelSettings: View {
             }
             Section {
                 let commands = store.p.commands ?? []
-                ForEach(Array(commands.enumerated()), id: \.element.id) { i, c in
+                // The tab's own commands, as indexes into the whole list: the wheel order is the saved order.
+                let shown = commands.indices.filter { commands[$0].on == commandTab }
+                HStack {
+                    ForEach(RunsOn.allCases, id: \.self) { r in
+                        let n = commands.filter { $0.on == r }.count
+                        Button { commandTab = r } label: {
+                            Text("\(r.rawValue) \(n)").padding(.horizontal, 10).padding(.vertical, 3)
+                                .background(commandTab == r ? Color.accentColor.opacity(0.3) : Color.secondary.opacity(0.15), in: Capsule())
+                        }.buttonStyle(.plain)
+                    }
+                    Spacer()
+                }
+                if shown.isEmpty { Text("No commands for \(commandTab.rawValue.lowercased()) yet.").foregroundStyle(.secondary) }
+                ForEach(Array(shown.enumerated()), id: \.element) { n, i in
+                    let c = commands[i]
                     HStack {
-                        Label(c.name, systemImage: c.symbol)
+                        VStack(alignment: .leading) {
+                            Label(c.name, systemImage: c.symbol)
+                            if c.on == .files {
+                                let t = (c.types ?? "").trimmingCharacters(in: .whitespaces)
+                                Text(t.isEmpty ? "Any file" : t).font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                         Spacer()
-                        Text(c.on.rawValue).foregroundStyle(.secondary)
                         // Wheel order, clockwise from the top.
-                        Button { store.p.commands?.swapAt(i, i - 1) } label: { Image(systemName: "chevron.up") }.buttonStyle(.borderless).disabled(i == 0)
-                        Button { store.p.commands?.swapAt(i, i + 1) } label: { Image(systemName: "chevron.down") }.buttonStyle(.borderless).disabled(i == commands.count - 1)
+                        Button { store.p.commands?.swapAt(i, shown[n - 1]) } label: { Image(systemName: "chevron.up") }.buttonStyle(.borderless).disabled(n == 0)
+                        Button { store.p.commands?.swapAt(i, shown[n + 1]) } label: { Image(systemName: "chevron.down") }.buttonStyle(.borderless).disabled(n == shown.count - 1)
                         Button("Edit") { editingCommand = c }
                         Button { store.p.commands?.removeAll { $0.id == c.id } } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
                     }
                 }
-                Button("New Command…") { editingCommand = WheelCommand() }
+                Button("New Command…") {
+                    var c = WheelCommand(); c.runsOn = commandTab; c.forLinks = commandTab == .links
+                    editingCommand = c
+                }
             } header: { Text("Commands") } footer: {
                 Text("Your own shell commands for dragged files, folders and links, on a Commands ring. A folder dragged on its own opens on it. Up to 8 of each.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -460,42 +483,86 @@ struct WheelSettings: View {
 struct PresetSettings: View {
     @ObservedObject private var store = PrefStore.shared
     @State private var editing: Preset?
+    @State private var category = Category.images
+    @AppStorage("presetStripCollapsed") private var collapsed = false
+
+    /// Resize holds the Resize presets (built-in sizes and "keep the format" ones); the rest split by kind.
+    enum Category: String, CaseIterable {
+        case images = "Images", resize = "Resize", audio = "Audio", video = "Video", documents = "Documents"
+        var symbol: String {
+            switch self {
+            case .images: "photo"; case .resize: "arrow.up.left.and.arrow.down.right"
+            case .audio: "waveform"; case .video: "film"; case .documents: "doc.text"
+            }
+        }
+        func has(_ p: Preset) -> Bool {
+            switch self {
+            case .resize: p.isResize
+            case .images: p.kind == .image && !p.isResize
+            case .audio: p.kind == .audio
+            case .video: p.kind == .video
+            case .documents: p.kind == .document
+            }
+        }
+    }
+
+    private var mine: [Preset] { store.p.custom.filter(category.has) }
+    private var builtins: [Preset] { (builtIn + resizePresets).filter(category.has) }
 
     var body: some View {
-        Form {
-            Section {
-                if store.p.custom.isEmpty { Text("No custom presets yet.").foregroundStyle(.secondary) }
-                ForEach(store.p.custom) { p in
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(p.name)
-                            Text(summary(p)).font(.caption).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button("Edit") { editing = p }
-                        Button { delete(p) } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
-                    }
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(Category.allCases, id: \.self) { c in
+                    Button { category = c } label: {
+                        HStack { Image(systemName: c.symbol).frame(width: 18); if !collapsed { Text(c.rawValue); Spacer(minLength: 0) } }
+                            .padding(.vertical, 5).padding(.horizontal, 8)
+                            .background(category == c ? Color.accentColor.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 6))
+                            .contentShape(Rectangle())
+                    }.buttonStyle(.plain).help(c.rawValue)
                 }
-                Button("New Preset…") { editing = Preset(name: "", ext: "png", kind: .image) }
-            } header: { Text("Custom presets") } footer: {
-                Text("They show up in the main window's menus and can be put on the wheel in the Wheel tab. Files already in the list keep the presets they had.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button { collapsed.toggle() } label: { Image(systemName: "sidebar.left") }.buttonStyle(.borderless).padding(8)
             }
-            Section("Built-in sizes") {
-                ForEach(resizePresets) { p in
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(p.name)
-                            Text(summary(p) + " · built-in").font(.caption).foregroundStyle(.secondary)
+            .padding(8).frame(width: collapsed ? 60 : 130)
+            Form {
+                Section {
+                    if mine.isEmpty { Text("No presets of your own here yet.").foregroundStyle(.secondary) }
+                    ForEach(mine) { p in
+                        row(p) {
+                            Button("Edit") { editing = p }
+                            Button { delete(p) } label: { Image(systemName: "trash") }.buttonStyle(.borderless)
                         }
-                        Spacer()
-                        Button("Duplicate") { var c = p; c.name = "\(p.name) copy"; editing = c }
+                    }
+                    Button("New Preset…") { editing = Preset(name: "", ext: category == .resize ? "" : "png", kind: .image) }
+                } header: { Text("My presets") } footer: {
+                    Text("They show up in the main window's menus and can be put on the wheel in the Wheel tab. Files already in the list keep the presets they had.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section {
+                    ForEach(builtins) { p in
+                        row(p) { Button("Duplicate") { var c = p; c.name = "\(p.name) copy"; editing = c } }
+                    }
+                } header: { Text("Default") } footer: {
+                    if category == .images || category == .resize {
+                        Text("Optimize, Remove background and Upscale have no settings, so they aren't listed.")
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }
         }
         .settingsPage(height: 520)
         .sheet(item: $editing) { PresetEditor(original: $0) }
+    }
+
+    private func row<B: View>(_ p: Preset, @ViewBuilder buttons: () -> B) -> some View {
+        HStack {
+            VStack(alignment: .leading) {
+                Text(p.name)
+                Text(summary(p)).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            buttons()
+        }
     }
 
     /// Also takes it off the wheel and out of any ring, so it doesn't linger as a dead name there.
@@ -506,7 +573,7 @@ struct PresetSettings: View {
     }
 
     private func summary(_ p: Preset) -> String {
-        var s = [p.isResize ? "Same format, up to \(p.maxWidth ?? p.maxHeight ?? 0) px" : "\(p.kind.rawValue) → \(p.ext.uppercased())"]
+        var s = [p.isResize ? "Same format, up to \(p.maxWidth ?? p.maxHeight ?? 0) px" : p.ext.uppercased()]
         if let q = p.quality { s.append("quality \(q)") }
         if p.isResize {}
         else if let w = p.maxWidth, let h = p.maxHeight, w == h, p.kind == .image { s.append("≤ \(w) px") }
@@ -550,12 +617,12 @@ struct PresetEditor: View {
             Form {
                 Section {
                     TextField("Name", text: $p.name)
-                    Picker("Format", selection: Binding(get: { "\(p.kind)/\(p.ext)" }, set: { tag in
+                    Picker("Convert to", selection: Binding(get: { "\(p.kind)/\(p.ext)" }, set: { tag in
                         // A new format starts from scratch: settings for the old one may not apply.
                         if tag == "\(Kind.image)/" { p = Preset(name: p.name, ext: "", kind: .image) }
                         else if let f = Self.formats.first(where: { "\($0.kind)/\($0.ext)" == tag }) { p = Preset(name: p.name, ext: f.ext, kind: f.kind) }
                     })) {
-                        Text("Keep the original format (resize pictures)").tag("\(Kind.image)/")
+                        Text("Same as the original (resize pictures only)").tag("\(Kind.image)/")
                         ForEach(Kind.allCases, id: \.self) { k in
                             Section(k.rawValue) {
                                 ForEach(Self.formats.filter { $0.kind == k }, id: \.ext) { f in
