@@ -13,6 +13,7 @@ A drag-and-drop file converter for **Windows** and **macOS**. Drop in pictures, 
 | [INSTALL.md](INSTALL.md) | Installing, first steps, converters, updating and uninstalling, on Windows and Mac |
 | [DETAIL.md](DETAIL.md) | How each part works: the wheel, the queue, every conversion, Optimize, Remove background, settings |
 | [BUILD.md](BUILD.md) | Building, testing, packaging and releasing both apps, and where the code lives |
+| [PRIVACY.md](PRIVACY.md) | What Lemon reads, stores and sends (nothing about you or your files), and how to remove its data |
 
 ## Features
 
