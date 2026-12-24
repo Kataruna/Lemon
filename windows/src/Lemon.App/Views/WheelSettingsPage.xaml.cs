@@ -49,6 +49,7 @@ public sealed partial class WheelSettingsPage : Page
         KindBox.ItemsSource = Kinds.Select(k => k.Name).ToList();
         KindBox.SelectedIndex = 0;
         BlurChoice.ItemsSource = Glass.Names;
+        CommandTabs.SelectedItem = CommandTabs.Items[0];
         _loading = false;
         LoadLook();
         BuildRings();
@@ -295,21 +296,45 @@ public sealed partial class WheelSettingsPage : Page
 
     // ---- Commands ----
 
+    /// <summary>The kind of command the list shows.</summary>
+    private RunsOn CommandTab => (RunsOn)Math.Max(0, CommandTabs.Items.IndexOf(CommandTabs.SelectedItem));
+
+    private void OnCommandTabChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (!_loading)
+            BuildCommands();
+    }
+
     private void BuildCommands()
     {
+        foreach (var on in Enum.GetValues<RunsOn>())
+            CommandTabs.Items[(int)on].Text = $"{on} {S.Commands.Count(c => c.RunsOn == on)}";
+
         CommandsPanel.Children.Clear();
-        for (var i = 0; i < S.Commands.Count; i++)
+        var shown = S.Commands.Where(c => c.RunsOn == CommandTab).ToList();
+        if (shown.Count == 0)
+            CommandsPanel.Children.Add(new TextBlock
+            {
+                Text = $"No commands for {CommandTab.ToString().ToLowerInvariant()} yet.",
+                Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+            });
+        for (var i = 0; i < shown.Count; i++)
         {
-            var (index, command) = (i, S.Commands[i]);
+            var (index, command) = (i, shown[i]);
             var edit = new Button { Content = "Edit" };
             edit.Click += async (_, _) => await EditCommandAsync(command);
             var grid = new Grid { ColumnSpacing = 2, Padding = new Thickness(4, 0, 0, 0) };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             for (var c = 0; c < 4; c++)
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.Children.Add(Row(command.Glyph, command.Name, command.RunsOn.ToString()));
+            var types = command.RunsOn != RunsOn.Files ? "" : string.IsNullOrWhiteSpace(command.Types) ? "Any file" : command.Types.Trim();
+            var row = Row(command.Glyph, command.Name, types);
+            // A long list of types is cut off by the buttons.
+            if (types.Length > 0)
+                ToolTipService.SetToolTip(row, types);
+            grid.Children.Add(row);
             grid.Children.Add(OrderedList.IconButton("","Move up", 1, index > 0, () => Swap(index - 1)));
-            grid.Children.Add(OrderedList.IconButton("","Move down", 2, index < S.Commands.Count - 1, () => Swap(index)));
+            grid.Children.Add(OrderedList.IconButton("","Move down", 2, index < shown.Count - 1, () => Swap(index)));
             Grid.SetColumn(edit, 3);
             grid.Children.Add(edit);
             grid.Children.Add(OrderedList.IconButton("","Delete command", 4, true, () =>
@@ -321,9 +346,11 @@ public sealed partial class WheelSettingsPage : Page
             CommandsPanel.Children.Add(grid);
         }
 
+        // Past the next one of the same kind; the whole list's order is the wheel's.
         void Swap(int first)
         {
-            (S.Commands[first], S.Commands[first + 1]) = (S.Commands[first + 1], S.Commands[first]);
+            var (a, b) = (S.Commands.IndexOf(shown[first]), S.Commands.IndexOf(shown[first + 1]));
+            (S.Commands[a], S.Commands[b]) = (S.Commands[b], S.Commands[a]);
             Changed();
             BuildCommands();
         }
@@ -333,7 +360,7 @@ public sealed partial class WheelSettingsPage : Page
 
     private async Task EditCommandAsync(WheelCommand? command)
     {
-        if (await CommandEditor.EditAsync(XamlRoot, command) is not { } edited)
+        if (await CommandEditor.EditAsync(XamlRoot, command, CommandTab) is not { } edited)
             return;
         var index = command is null ? -1 : S.Commands.IndexOf(command);
         if (index >= 0)

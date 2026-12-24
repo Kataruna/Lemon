@@ -386,7 +386,7 @@ public sealed partial class QueueViewModel : ObservableObject
         || p.VideoCrf is not null || p.Fps is not null || p.StripMetadata || p.RemoveBackground is not null;
 
     /// <summary>Replaces folders with the supported files inside them (recursively); files pass through.</summary>
-    public static IEnumerable<string> ExpandFolders(IEnumerable<string> paths)
+    public static IEnumerable<string> ExpandFolders(IEnumerable<string> paths, CancellationToken cancellation = default)
     {
         foreach (var path in paths)
         {
@@ -396,7 +396,11 @@ public sealed partial class QueueViewModel : ObservableObject
                 try
                 {
                     files = Directory.EnumerateFiles(path, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
-                        .Where(FormatCatalog.IsSupported)
+                        .Where(file =>
+                        {
+                            cancellation.ThrowIfCancellationRequested();
+                            return FormatCatalog.IsSupported(file);
+                        })
                         .Order(StringComparer.OrdinalIgnoreCase)
                         .ToList();
                 }

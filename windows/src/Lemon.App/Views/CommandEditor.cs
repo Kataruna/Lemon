@@ -10,9 +10,10 @@ namespace Lemon.App.Views;
 /// <summary>The dialog for making or changing a command on the Commands ring.</summary>
 internal static class CommandEditor
 {
-    public static async Task<WheelCommand?> EditAsync(XamlRoot root, WheelCommand? command)
+    /// <param name="newRunsOn">What a new command (no <paramref name="command"/>) starts out running on.</param>
+    public static async Task<WheelCommand?> EditAsync(XamlRoot root, WheelCommand? command, RunsOn newRunsOn)
     {
-        var draft = new WheelCommand();
+        var draft = new WheelCommand { RunsOn = newRunsOn };
         if (command is not null)
         {
             draft.Id = command.Id;

@@ -11,15 +11,28 @@ Status: **Done** · **To do** · **Won't do** (with the reason) · **Partly** (s
 
 ---
 
+## 2026-12-22: Commands don't wait for big folders (Windows 0.6.1)
+
+| Windows | Mac |
+|---|---|
+| **Done** (the original; built, wheel not tried by hand) | **Won't do**: not needed. The Mac only samples a folder (first 5,000 entries), so it never waits for a full listing |
+
+- Folders dragged together with files: if listing the folders takes more than 0.3 s, the wheel opens on the Commands ring straight away and stays on it when the other rings join. Quick listings open as before. (Folders on their own already did this; see 2026-10-31.)
+- Closing or reopening the wheel, or running a command, now stops the listing. It used to run to the end, so shaking again over a big folder piled up listings (the first one of a 50,000-file folder took 28 s).
+- Windows files: `Lemon.App/Wheel/WheelWindow.xaml.cs` (`LoadAsync`, `_listing`), `ViewModels/QueueViewModel.cs` (`ExpandFolders`).
+
+---
+
 ## 2026-11-02: Commands settings: a tab per kind, file types shown (Mac)
 
 | Windows | Mac |
 |---|---|
-| **To do**: if its Commands card mixes Files, Folders and Links in one list, add the same tabs; show a Files command's types on its row too | **Done** (the original; built, not looked at) |
+| **Done** (0.6.1; built, not looked at). A `SelectorBar` instead of chips; the types are beside the name, not under it | **Done** (the original; built, not looked at) |
 
 - *Settings › Wheel › Commands* shows one list per kind, picked with chips (*Files*, *Folders*, *Links*, each with its count, also 0). *New Command…* starts on the chip that's open. The up / down buttons move a command past the next one of the same kind; the saved (wheel) order is unchanged.
 - A Files command's row shows its file types under the name ("pdf, png", or "Any file" when empty).
 - Mac files: `Settings/Customize.swift` (`commandTab`).
+- Windows files: `Lemon.App/Views/WheelSettingsPage.xaml(.cs)` (`CommandTabs`, `BuildCommands`), `Views/CommandEditor.cs`.
 
 ---
 

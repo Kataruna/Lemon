@@ -78,6 +78,10 @@ public sealed partial class WheelWindow : Window
     /// <summary>The dragged files (not what's inside folders), folders and web links, for the Commands ring.</summary>
     private List<string> _files = [], _folders = [], _links = [];
     private Task? _loading;
+    /// <summary>Stops listing the dragged folders once nobody needs it: a big one takes many seconds and slows the next.</summary>
+    private CancellationTokenSource? _listing;
+    /// <summary>How long folders dragged along with files may take to list before the Commands ring goes up without them.</summary>
+    private static readonly TimeSpan ListingGrace = TimeSpan.FromMilliseconds(300);
     /// <summary>
     /// The Commands ring went up for dragged folders before looking inside them finished, so a command can run
     /// without waiting for that (it only needs the folders themselves).
@@ -185,6 +189,7 @@ public sealed partial class WheelWindow : Window
         _follow.Stop();
         _paths = null;
         _files = _folders = _links = [];
+        _listing?.Cancel();
         _loading = null;
         _commandsEarly = false;
         // Pick up tools installed while Lemon sat in the tray.
@@ -300,6 +305,9 @@ public sealed partial class WheelWindow : Window
             AppWindow.Hide();
             IsOpen = false;
             _closing = false;
+            // A drop on the middle may still be waiting for the listing after the wheel is gone.
+            if (!_dropped)
+                _listing?.Cancel();
             // The blurred backdrop is only good for this spot on the screen; Lemon may sit in the tray for days.
             _glass?.Dispose();
             _glass = null;
@@ -401,21 +409,30 @@ public sealed partial class WheelWindow : Window
     {
         List<string> paths;
         var foldersOnly = false;
+        var listing = _listing = new CancellationTokenSource();
         try
         {
             _folders = [.. dragged.Where(Directory.Exists)];
             _files = [.. dragged.Where(File.Exists)];
             foldersOnly = _folders.Count > 0 && _folders.Count == dragged.Count;
-            // Folders on their own open on Commands, which only needs the folders, not what's inside them. Put that
-            // ring up now: reading a big folder (a project with node_modules, .git…) can take a second or more.
-            if (foldersOnly && App.Settings.Wheel.Commands.Any(c => c.RunsOn == RunsOn.Folders))
-            {
-                ShowPlan([], foldersOnly, animate: true);
-                _commandsEarly = true;
-            }
             // A dragged folder could be huge (even a whole drive), so look inside it off the UI thread. All of it: these
             // are the files a drop converts, so a cap would silently leave the rest of a big folder out.
-            paths = await Task.Run(() => QueueViewModel.ExpandFolders(dragged).ToList());
+            var reading = Task.Run(() => QueueViewModel.ExpandFolders(dragged, listing.Token).ToList());
+            // Commands only need the dragged items, not what's inside the folders, and a big folder can take half a
+            // minute. Folders on their own open on Commands, so that ring goes up now. With files among them the wheel
+            // opens as usual if the listing is quick, and on Commands if it isn't.
+            if (_folders.Count > 0 && App.Settings.Wheel.Commands.Any(c => Targets(c).Count > 0)
+                && (foldersOnly || await Task.WhenAny(reading, Task.Delay(ListingGrace)) != reading)
+                && opening == _openCount && !_dropped)
+            {
+                ShowPlan([], onCommands: true, animate: true);
+                _commandsEarly = true;
+            }
+            paths = await reading;
+        }
+        catch (OperationCanceledException)
+        {
+            return;
         }
         catch (Exception)
         {
@@ -429,19 +446,20 @@ public sealed partial class WheelWindow : Window
         // the middle only needs the paths.
         if (_commandsEarly && _dropped)
             return;
-        // The early ring was Commands and the full plan opens on Commands too, so don't bloom the same slices again.
-        ShowPlan(paths, foldersOnly, animate: !_commandsEarly);
+        // After the early ring the full plan opens on Commands too: the ring mustn't change under the pointer, and the
+        // same slices needn't bloom again.
+        ShowPlan(paths, onCommands: foldersOnly || _commandsEarly, animate: !_commandsEarly);
     }
 
     /// <summary>Puts up the rings for <paramref name="paths"/> (the files to convert) and the dragged items' commands.</summary>
-    /// <param name="foldersOnly">Only folders were dragged, so the wheel opens on Commands.</param>
-    private void ShowPlan(IReadOnlyList<string> paths, bool foldersOnly, bool animate)
+    /// <param name="onCommands">The wheel opens on Commands: only folders were dragged, or that ring is already up.</param>
+    private void ShowPlan(IReadOnlyList<string> paths, bool onCommands, bool animate)
     {
         try
         {
             // Only rings with something for these files, so e.g. PDFs (which can only be optimized) open on Optimize.
             // Folders on their own open on Commands: a project folder nearly always has something convertible inside.
-            _plan = Plan(paths, [.. App.Settings.Wheel.Commands.Where(c => Targets(c).Count > 0)], onCommands: foldersOnly);
+            _plan = Plan(paths, [.. App.Settings.Wheel.Commands.Where(c => Targets(c).Count > 0)], onCommands);
             _ring = _plan.Start;
             _inHub = _plan.OpensOnHub;
             _centerText = !paths.Any(FormatCatalog.IsSupported) && _plan.Rings.Count > 0 ? "Drop on a command"
@@ -637,6 +655,7 @@ public sealed partial class WheelWindow : Window
             hit = CenterHit;
         if (hit >= 0 && _choices[hit].CommandId is { } id)
         {
+            _listing?.Cancel();
             if (App.Settings.Wheel.Commands.FirstOrDefault(c => c.Id == id) is { } command)
             {
                 // Off the UI thread: one PowerShell per item, and listing a big folder for {files}, would stall the wheel.
